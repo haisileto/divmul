@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Year 8 Math Intervention - Adaptive Fluency</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600&display=swap');
+        
+        body {
+            font-family: 'Lexend', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        .math-card {
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: transform 0.2s;
+        }
+
+        .math-input:focus {
+            outline: 3px solid #3b82f6;
+            border-color: transparent;
+        }
+
+        .correct-pulse {
+            animation: pulse 0.5s cubic-bezier(0.4, 0, 0.6, 1);
+        }
+
+        @keyframes pulse {
+            0%, 100% { background-color: white; }
+            50% { background-color: #dcfce7; }
+        }
+
+        .star-animation {
+            animation: bounce 0.5s ease-out;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.5); }
+        }
+
+        /* Depleting bar transition logic */
+        #timer-bar-inner {
+            transition: width 100ms linear, background-color 0.3s ease;
+        }
+
+        .timer-warning {
+            background-color: #ef4444 !important;
+        }
+
+        /* Custom Modal Styles */
+        .modal-backdrop {
+            background-color: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-4xl mx-auto">
+        <!-- Header -->
+        <header class="mb-8 border-b pb-4 flex justify-between items-end">
+            <div>
+                <h1 class="text-3xl font-bold text-slate-800">Adaptive Math Intervention</h1>
+                <p class="text-slate-600 font-medium">Cambridge Year 8 Support Framework</p>
+            </div>
+            <div class="text-right">
+                <div class="text-amber-500 font-bold text-2xl flex items-center justify-end">
+                    <span id="global-stars">0</span> <span class="ml-1">⭐</span>
+                </div>
+                <p class="text-xs text-slate-400 uppercase tracking-wider">Total Progress Stars</p>
+            </div>
+        </header>
+
+        <!-- Configuration Section -->
+        <section id="setup" class="space-y-6">
+            <!-- Section 1: Accuracy & Mastery -->
+            <div class="bg-white p-6 rounded-xl math-card border-l-4 border-blue-600">
+                <h2 class="text-xl font-semibold mb-4 flex items-center">
+                    <span class="bg-blue-600 text-white w-8 h-8 rounded-full flex items-center justify-center mr-2 text-sm">1</span>
+                    Accuracy & Mastery
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Operation</label>
+                        <div class="flex gap-4">
+                            <button onclick="setMode('multiplication', 1)" id="btn-mult-1" class="flex-1 py-3 px-4 rounded-lg border-2 border-blue-600 bg-blue-50 text-blue-700 font-medium">Multiplication</button>
+                            <button onclick="setMode('division', 1)" id="btn-div-1" class="flex-1 py-3 px-4 rounded-lg border-2 border-slate-200 text-slate-600 font-medium hover:border-blue-300">Division</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center">
+                        <button onclick="startSession(1)" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition">
+                            Start Mastery Drill
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: Automaticity (Locked) -->
+            <div id="section-2-card" class="bg-slate-50 p-6 rounded-xl math-card border-l-4 border-slate-300 relative overflow-hidden grayscale opacity-75 transition-all">
+                <div id="lock-overlay" class="absolute inset-0 bg-slate-900/5 flex flex-col items-center justify-center z-10 backdrop-blur-[1px]">
+                    <svg class="w-12 h-12 text-slate-400 mb-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"></path></svg>
+                    <p class="font-bold text-slate-500">Master Level 4 or enter Teacher Code</p>
+                    <button onclick="openTeacherModal()" class="mt-2 text-xs text-blue-600 underline hover:text-blue-800 font-medium">Teacher Unlock</button>
+                </div>
+                
+                <h2 class="text-xl font-semibold mb-4 flex items-center">
+                    <span id="sec2-number-icon" class="bg-slate-400 text-white w-8 h-8 rounded-full flex items-center justify-center mr-2 text-sm">2</span>
+                    Automaticity (20s Blitz)
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Operation</label>
+                        <div class="flex gap-4">
+                            <button onclick="setMode('multiplication', 2)" id="btn-mult-2" class="flex-1 py-3 px-4 rounded-lg border-2 border-slate-200 text-slate-600 font-medium">Multiplication</button>
+                            <button onclick="setMode('division', 2)" id="btn-div-2" class="flex-1 py-3 px-4 rounded-lg border-2 border-slate-200 text-slate-600 font-medium">Division</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center">
+                        <button onclick="startSession(2)" class="w-full bg-slate-800 hover:bg-black text-white font-bold py-3 px-6 rounded-lg shadow-md transition">
+                            Start Blitz Challenge
+                        </button>
+                    </div>
+                </div>
+                <p class="mt-4 text-xs text-slate-400">Time limit: 20 seconds per question. Visual countdown bar enabled.</p>
+            </div>
+        </section>
+
+        <!-- Active Drill Section -->
+        <section id="drill" class="hidden">
+            <div class="bg-white p-8 md:p-12 rounded-2xl math-card text-center relative overflow-hidden">
+                <!-- Static Session Progress Bar -->
+                <div class="absolute top-0 left-0 h-2 bg-blue-100 w-full">
+                    <div id="progress-line" class="h-full bg-blue-500 transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <div class="flex justify-between items-center mb-12">
+                    <div class="flex gap-4">
+                        <button onclick="exitToMenu()" class="flex items-center text-slate-500 hover:text-red-600 text-sm font-medium transition">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                            Back to Menu
+                        </button>
+                        <button onclick="showSummary()" class="flex items-center text-slate-500 hover:text-blue-600 text-sm font-medium transition">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                            View Results
+                        </button>
+                    </div>
+                    <div class="flex gap-3">
+                        <div class="text-slate-700 font-bold bg-blue-50 px-4 py-1 rounded-full border border-blue-100 text-sm">
+                            Level: <span id="mastery-level">1</span>
+                        </div>
+                        <div class="text-amber-600 font-bold bg-amber-50 px-4 py-1 rounded-full border border-amber-100 text-sm flex items-center">
+                            <span id="session-stars" class="mr-1">0</span> ⭐
+                        </div>
+                    </div>
+                </div>
+
+                <div id="problem-area" class="flex flex-col items-center justify-center space-y-8">
+                    <!-- Visual Timer Bar for Section 2 -->
+                    <div id="timer-bar-container" class="hidden w-full max-w-md h-4 bg-slate-100 rounded-full overflow-hidden border-2 border-slate-200">
+                        <div id="timer-bar-inner" class="h-full bg-blue-500 w-full"></div>
+                    </div>
+
+                    <div class="flex items-center justify-center space-x-6 text-6xl md:text-8xl font-bold text-slate-800">
+                        <span id="num1">?</span>
+                        <span id="operator" class="text-blue-500">×</span>
+                        <span id="num2">?</span>
+                        <span>=</span>
+                        <input type="number" id="answer-input" 
+                               class="w-32 md:w-48 p-2 border-b-4 border-slate-200 text-center bg-slate-50 focus:bg-white transition-colors"
+                               placeholder="?"
+                               autocomplete="off">
+                    </div>
+                    
+                    <div id="feedback-message" class="h-8 text-xl font-medium"></div>
+                    
+                    <!-- Mastery progress -->
+                    <div class="w-full max-w-xs bg-slate-100 rounded-full h-2.5 mt-4 mx-auto">
+                        <div id="mastery-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-500" style="width: 25%"></div>
+                    </div>
+                    <p id="mode-goal-text" class="text-slate-400 text-xs uppercase tracking-widest font-bold">Goal: Accuracy</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Summary Section -->
+        <section id="summary" class="hidden bg-white p-8 rounded-xl math-card">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold text-slate-800 mb-2">Diagnostic Report</h2>
+                <span class="bg-amber-100 text-amber-700 px-4 py-1 rounded-full font-bold text-sm">Session Stars: <span id="sum-session-stars">0</span></span>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="border-2 rounded-xl p-5 bg-slate-50" id="mult-result-card">
+                    <h3 class="font-bold text-slate-700 mb-3 flex justify-between text-sm uppercase">Multiplication Status</h3>
+                    <div class="text-3xl font-bold text-slate-800 mb-1" id="mult-year-est">Year -</div>
+                    <p class="text-xs text-slate-500 leading-relaxed" id="mult-feedback">Incomplete.</p>
+                </div>
+                <div class="border-2 rounded-xl p-5 bg-slate-50" id="div-result-card">
+                    <h3 class="font-bold text-slate-700 mb-3 flex justify-between text-sm uppercase">Division Status</h3>
+                    <div class="text-3xl font-bold text-slate-800 mb-1" id="div-year-est">Year -</div>
+                    <p class="text-xs text-slate-500 leading-relaxed" id="div-feedback">Incomplete.</p>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <button onclick="endSession()" class="w-full bg-blue-600 text-white px-8 py-4 rounded-xl font-bold hover:bg-blue-700 transition shadow-md">
+                    Return to Selection
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <!-- Teacher Unlock Modal -->
+    <div id="teacher-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+        <div class="bg-white rounded-2xl p-8 max-w-sm w-full shadow-2xl transform transition-all scale-100">
+            <div class="text-center">
+                <div class="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                </div>
+                <h3 class="text-xl font-bold text-slate-800 mb-2">Teacher Override</h3>
+                <p class="text-slate-500 text-sm mb-6">Enter the 4-digit security code to unlock the Automaticity Blitz section.</p>
+                
+                <input type="password" id="teacher-code-input" maxlength="4" placeholder="••••"
+                       class="w-full text-center text-2xl tracking-[1em] font-bold p-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-500 outline-none mb-4">
+                
+                <div id="modal-error" class="hidden text-red-500 text-sm font-medium mb-4">Incorrect code. Try again.</div>
+
+                <div class="flex gap-3">
+                    <button onclick="closeTeacherModal()" class="flex-1 py-3 text-slate-600 font-medium hover:bg-slate-50 rounded-xl transition">Cancel</button>
+                    <button onclick="verifyTeacherCode()" class="flex-1 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition shadow-md">Unlock</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'multiplication';
+        let currentSection = 1;
+        let masteryLevel = 1;
+        let streak = 0;
+        let totalAnswered = 0;
+        let currentProblem = { a: 0, b: 0, answer: 0 };
+        
+        let starsMult = 0;
+        let starsDiv = 0;
+        let maxMasteryMult = 1;
+        let maxMasteryDiv = 1;
+        let section2Unlocked = false;
+
+        let timerInterval = null;
+        let totalTimeLimit = 20.0; // Starting with 20 seconds
+        let timeLeft = 20.0;
+
+        const TEACHER_CODE = "0603";
+
+        const masterySets = {
+            1: [2, 5, 10],
+            2: [2, 3, 4, 5, 10],
+            3: [3, 4, 6, 7, 10, 11],
+            4: [6, 7, 8, 9, 12]
+        };
+
+        const ui = {
+            setup: document.getElementById('setup'),
+            drill: document.getElementById('drill'),
+            summary: document.getElementById('summary'),
+            num1: document.getElementById('num1'),
+            num2: document.getElementById('num2'),
+            op: document.getElementById('operator'),
+            input: document.getElementById('answer-input'),
+            mastery: document.getElementById('mastery-level'),
+            masteryBar: document.getElementById('mastery-bar'),
+            sessionStars: document.getElementById('session-stars'),
+            globalStars: document.getElementById('global-stars'),
+            timerBarContainer: document.getElementById('timer-bar-container'),
+            timerBarInner: document.getElementById('timer-bar-inner'),
+            feedback: document.getElementById('feedback-message'),
+            goalText: document.getElementById('mode-goal-text'),
+            sumSessionStars: document.getElementById('sum-session-stars'),
+            sec2Card: document.getElementById('section-2-card'),
+            lockOverlay: document.getElementById('lock-overlay'),
+            sec2Icon: document.getElementById('sec2-number-icon'),
+            modal: document.getElementById('teacher-modal'),
+            modalInput: document.getElementById('teacher-code-input'),
+            modalError: document.getElementById('modal-error')
+        };
+
+        function openTeacherModal() {
+            ui.modal.classList.remove('hidden');
+            ui.modalInput.value = '';
+            ui.modalError.classList.add('hidden');
+            ui.modalInput.focus();
+        }
+
+        function closeTeacherModal() {
+            ui.modal.classList.add('hidden');
+        }
+
+        function verifyTeacherCode() {
+            if (ui.modalInput.value === TEACHER_CODE) {
+                unlockSection2();
+                closeTeacherModal();
+            } else {
+                ui.modalError.classList.remove('hidden');
+                ui.modalInput.classList.add('border-red-500');
+                setTimeout(() => ui.modalInput.classList.remove('border-red-500'), 1000);
+            }
+        }
+
+        function unlockSection2() {
+            section2Unlocked = true;
+            ui.sec2Card.classList.remove('grayscale', 'opacity-75');
+            ui.sec2Card.classList.add('border-blue-600', 'bg-white');
+            ui.lockOverlay.classList.add('hidden');
+            ui.sec2Icon.classList.remove('bg-slate-400');
+            ui.sec2Icon.classList.add('bg-blue-600');
+            setMode('multiplication', 2);
+        }
+
+        function setMode(mode, section) {
+            if (section === 2 && !section2Unlocked) return;
+            currentMode = mode;
+            currentSection = section;
+            
+            [1, 2].forEach(s => {
+                ['mult', 'div'].forEach(m => {
+                    const btn = document.getElementById(`btn-${m}-${s}`);
+                    if (btn) btn.className = "flex-1 py-3 px-4 rounded-lg border-2 border-slate-200 text-slate-600 font-medium hover:border-blue-300";
+                });
+            });
+
+            const activeBtn = document.getElementById(`btn-${mode === 'multiplication' ? 'mult' : 'div'}-${section}`);
+            activeBtn.className = "flex-1 py-3 px-4 rounded-lg border-2 border-blue-600 bg-blue-50 text-blue-700 font-medium shadow-sm";
+        }
+
+        function exitToMenu() {
+            clearInterval(timerInterval);
+            ui.drill.classList.add('hidden');
+            ui.setup.classList.remove('hidden');
+        }
+
+        function startSession(section) {
+            if (section === 2 && !section2Unlocked) return;
+            
+            currentSection = section;
+            streak = 0;
+            totalAnswered = 0;
+            masteryLevel = section === 2 ? 4 : 1;
+            
+            ui.setup.classList.add('hidden');
+            ui.summary.classList.add('hidden');
+            ui.drill.classList.remove('hidden');
+            
+            if (section === 2) {
+                ui.timerBarContainer.classList.remove('hidden');
+                ui.goalText.innerText = "Goal: Automaticity (20s Blitz)";
+            } else {
+                ui.timerBarContainer.classList.add('hidden');
+                ui.goalText.innerText = "Goal: Accuracy & Mastery";
+            }
+            
+            updateSessionUI();
+            generateProblem();
+        }
+
+        function generateProblem() {
+            clearInterval(timerInterval);
+            const availableSets = masterySets[masteryLevel];
+            const target = availableSets[Math.floor(Math.random() * availableSets.length)];
+            const other = Math.floor(Math.random() * 12) + 1;
+
+            if (currentMode === 'multiplication') {
+                currentProblem.a = target;
+                currentProblem.b = other;
+                currentProblem.answer = target * other;
+                ui.op.innerText = '×';
+            } else {
+                currentProblem.answer = other;
+                currentProblem.a = target * other;
+                currentProblem.b = target;
+                ui.op.innerText = '÷';
+            }
+
+            ui.num1.innerText = currentProblem.a;
+            ui.num2.innerText = currentProblem.b;
+            ui.input.value = '';
+            ui.input.focus();
+
+            if (currentSection === 2) startTimer();
+        }
+
+        function startTimer() {
+            timeLeft = totalTimeLimit;
+            ui.timerBarInner.style.width = "100%";
+            ui.timerBarInner.classList.remove('timer-warning');
+            
+            timerInterval = setInterval(() => {
+                timeLeft -= 0.1;
+                const percent = (timeLeft / totalTimeLimit) * 100;
+                
+                ui.timerBarInner.style.width = percent + "%";
+                
+                if (percent < 25) {
+                    ui.timerBarInner.classList.add('timer-warning');
+                }
+
+                if (timeLeft <= 0) {
+                    timeLeft = 0;
+                    ui.timerBarInner.style.width = "0%";
+                    clearInterval(timerInterval);
+                    handleTimeOut();
+                }
+            }, 100);
+        }
+
+        function handleTimeOut() {
+            ui.feedback.innerText = "Time's up! ⏱️";
+            ui.feedback.className = "h-8 text-xl font-medium text-red-500";
+            streak = 0;
+            setTimeout(generateProblem, 1000);
+        }
+
+        function checkAnswer() {
+            const userVal = parseInt(ui.input.value);
+            if (isNaN(userVal)) return;
+
+            clearInterval(timerInterval);
+            
+            if (userVal === currentProblem.answer) {
+                streak++;
+                totalAnswered++;
+                
+                if (currentMode === 'multiplication') {
+                    starsMult++;
+                    if (masteryLevel > maxMasteryMult) maxMasteryMult = masteryLevel;
+                } else {
+                    starsDiv++;
+                    if (masteryLevel > maxMasteryDiv) maxMasteryDiv = masteryLevel;
+                }
+
+                ui.feedback.innerText = "⭐ Correct!";
+                ui.feedback.className = "h-8 text-xl font-medium text-amber-500 star-animation";
+                
+                if (masteryLevel === 4 && !section2Unlocked) {
+                    unlockSection2();
+                }
+
+                if (currentSection === 1 && streak >= 3 && masteryLevel < 4) {
+                    masteryLevel++;
+                    streak = 0;
+                }
+
+                updateSessionUI();
+                setTimeout(generateProblem, 600);
+            } else {
+                streak = 0;
+                if (currentSection === 1 && masteryLevel > 1) masteryLevel--;
+                ui.feedback.innerText = "Not quite...";
+                ui.feedback.className = "h-8 text-xl font-medium text-slate-400";
+                updateSessionUI();
+                setTimeout(generateProblem, 1000);
+            }
+        }
+
+        function updateSessionUI() {
+            ui.mastery.innerText = masteryLevel;
+            ui.masteryBar.style.width = (masteryLevel * 25) + "%";
+            ui.sessionStars.innerText = currentMode === 'multiplication' ? starsMult : starsDiv;
+            ui.globalStars.innerText = starsMult + starsDiv;
+        }
+
+        function showSummary() {
+            clearInterval(timerInterval);
+            ui.drill.classList.add('hidden');
+            ui.summary.classList.remove('hidden');
+            ui.sumSessionStars.innerText = currentMode === 'multiplication' ? starsMult : starsDiv;
+
+            const updateCard = (mastery, stars, elementPrefix) => {
+                if (stars === 0) return;
+                const data = {
+                    1: { year: "Year 3-4", feedback: "Developing foundation." },
+                    2: { year: "Year 5-6", feedback: "Building fluency." },
+                    3: { year: "Year 7", feedback: "Consolidating facts." },
+                    4: { year: "Year 8+", feedback: "Meets Cambridge standard." }
+                };
+                document.getElementById(`${elementPrefix}-year-est`).innerText = data[mastery].year;
+                document.getElementById(`${elementPrefix}-feedback`).innerText = data[mastery].feedback;
+                if (mastery === 4) document.getElementById(`${elementPrefix}-result-card`).classList.add('border-green-500', 'bg-green-50');
+            };
+
+            updateCard(maxMasteryMult, starsMult, 'mult');
+            updateCard(maxMasteryDiv, starsDiv, 'div');
+        }
+
+        function endSession() {
+            ui.drill.classList.add('hidden');
+            ui.summary.classList.add('hidden');
+            ui.setup.classList.remove('hidden');
+        }
+
+        ui.input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') checkAnswer();
+        });
+
+        ui.modalInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') verifyTeacherCode();
+        });
+    </script>
+</body>
+</html>
